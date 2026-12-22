@@ -2,6 +2,7 @@ package com.gazahub.app
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -9,11 +10,12 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -83,9 +85,15 @@ class ScreensTest {
         ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /**
+     * Invokes the control's click action instead of touching a screen position, so the
+     * result doesn't depend on the emulator's screen size or a passing snackbar.
+     */
     private fun tap(matcher: SemanticsMatcher) {
-        ui.waitUntil(20_000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
-        ui.onAllNodes(matcher).onFirst().performClick()
+        val target = matcher and isEnabled()
+        ui.waitUntil(20_000) { ui.onAllNodes(target).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodes(target).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        ui.waitForIdle()
     }
 
     private fun tap(text: String) = tap(hasText(text, substring = true) and hasClickAction())
