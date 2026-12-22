@@ -68,12 +68,12 @@ jobs:
         if: always()
         run: rm -f release.jks key.properties app/google-services.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gazahub-apk
           path: app/build/outputs/apk/**/*.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lint-report
