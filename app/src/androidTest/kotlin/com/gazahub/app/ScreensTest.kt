@@ -112,8 +112,15 @@ class ScreensTest {
      */
     private fun tap(matcher: SemanticsMatcher) {
         val target = matcher and isEnabled()
-        await(target)
-        ui.onAllNodes(target).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        fun click() {
+            await(target)
+            ui.onAllNodes(target).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        }
+        // A server reply can redraw the list between finding the node and clicking it.
+        if (runCatching { click() }.isFailure) {
+            SystemClock.sleep(1_000)
+            click()
+        }
         ui.waitForIdle()
     }
 
