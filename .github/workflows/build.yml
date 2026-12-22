@@ -1,0 +1,104 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "API base URL (https://your-domain.com)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Values reach Gradle through the environment, never by being pasted into a script.
+      ORG_GRADLE_PROJECT_apiBaseUrl: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+      ORG_GRADLE_PROJECT_stripeTestLink: ${{ vars.STRIPE_TEST_PAYMENT_LINK }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      - name: Restore optional secrets
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            printf '%s' "$GOOGLE_SERVICES" | base64 -d > app/google-services.json
+          fi
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 -d > release.jks
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > key.properties
+          fi
+
+      - name: Test, lint and build
+        run: |
+          set -o pipefail
+          ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --stacktrace 2>&1 | tee build.log
+
+      - name: Report errors
+        if: failure()
+        run: |
+          # One annotation holding the compiler, lint and Gradle errors.
+          msg=$( { grep -E '^e: |Error: |^\* What went wrong|^> |FAILED' build.log || tail -n 40 build.log; } | head -n 60)
+          msg=${msg//'%'/'%25'}
+          echo "::error title=Build failed::${msg//$'\n'/'%0A'}"
+
+      - name: Remove secrets
+        if: always()
+        run: rm -f release.jks key.properties app/google-services.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gazahub-apk
+          path: app/build/outputs/apk/**/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+
+  # Starts the app on an emulator and fails if it crashes.
+  smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gazahub-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash .github/smoke.sh apk/debug/app-debug.apk

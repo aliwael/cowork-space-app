@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+
+# Secrets: never commit these (this repository is public).
+key.properties
+*.jks
+*.keystore
+app/google-services.json
+*service-account*.json
+.env*

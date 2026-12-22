@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">غزة هب</string>
+    <string name="channel_name">إشعارات الطلبات</string>
+    <string name="channel_description">طلبات المنتجات وتحديثات الحالة</string>
+
+    <color name="brand_primary">#035297</color>
+    <color name="ic_launcher_background">#035297</color>
+
+    <style name="Theme.GazaHub" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brand_primary</item>
+    </style>
+
+    <style name="Theme.GazaHub.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_primary</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/android12splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.GazaHub</item>
+    </style>
+</resources>
