@@ -56,6 +56,15 @@ jobs:
           set -o pipefail
           ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --stacktrace 2>&1 | tee build.log
 
+      - name: Report lint findings
+        if: always()
+        run: |
+          report=$(find app/build -name 'lint-results-debug.txt' | head -n 1)
+          [ -n "$report" ] || exit 0
+          msg=$(grep -E '(Error|Warning):' "$report" | sed "s|$PWD/||" | head -n 60)
+          msg=${msg//'%'/'%25'}
+          echo "::notice title=Lint::${msg//$'\n'/'%0A'}"
+
       - name: Report errors
         if: failure()
         run: |
@@ -79,15 +88,20 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
 
-  # Starts the app on an emulator and fails if it crashes.
-  smoke:
+  # Walks every screen on an emulator, then launches the minified release build.
+  device:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/download-artifact@v4
         with:
           name: gazahub-apk
@@ -101,4 +115,4 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          script: bash .github/smoke.sh apk/debug/app-debug.apk
+          script: bash .github/device-tests.sh apk

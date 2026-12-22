@@ -37,6 +37,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "2.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "STRIPE_TEST_LINK", "\"$stripeTestLink\"")
     }
@@ -59,6 +60,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    lint {
+        textReport = true
     }
 
     buildFeatures {
@@ -91,6 +96,14 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.espresso)
+    androidTestImplementation(libs.mockwebserver)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 // Firebase push is only wired when app/google-services.json is present.

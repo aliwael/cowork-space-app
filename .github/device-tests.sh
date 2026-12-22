@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# 1. UI tests over every screen (debug build). 2. The minified release build must launch.
+set -uo pipefail
+
+app=com.gazahub.gazahub_app
+activity="$app/com.gazahub.app.MainActivity"
+
+annotate() { # level title text
+  local msg=${3//'%'/'%25'}
+  echo "::$1 title=$2::${msg//$'\n'/'%0A'}"
+}
+
+adb logcat -c
+if ! ./gradlew :app:connectedDebugAndroidTest 2>&1 | tee test.log; then
+  results=app/build/outputs/androidTest-results
+  annotate error "UI tests failed" "$( { grep -rhA12 '<failure' "$results" || grep -E '^e: |^> |FAILED|wrong' test.log; } | head -n 50)"
+  annotate error "Crash log" "$(adb logcat -d -b crash | head -n 40)"
+  exit 1
+fi
+annotate notice "UI tests" "Every screen test passed."
+
+# The release APK is unsigned here, so sign a copy with a throwaway key.
+release=$(find "$1" -name '*release*.apk' | head -n 1)
+tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+keytool -genkeypair -keystore throwaway.jks -storepass android -keypass android -alias t \
+  -keyalg RSA -keysize 2048 -validity 1 -dname CN=ci
+"$tools/apksigner" sign --ks throwaway.jks --ks-pass pass:android --out release-test.apk "$release"
+
+adb uninstall "$app" >/dev/null 2>&1
+adb install -g release-test.apk || exit 1
+adb logcat -c
+adb shell am start -W -n "$activity"
+sleep 15
+# A notification intent with hostile extras must not crash the exported activity.
+adb shell am start -n "$activity" --es type new_order --es order_id "../../x" --es notification_id "../read-all"
+sleep 5
+
+crash=$(adb logcat -d -b crash)
+if [ -n "$crash" ] || ! adb shell pidof "$app" >/dev/null; then
+  annotate error "Release build crashed" "$(printf '%s' "$crash" | head -n 40)"
+  exit 1
+fi
+annotate notice "Release smoke test" "The minified release build launched and is still running."
