@@ -39,3 +39,11 @@ jobs:
         if: matrix.build-mode == 'manual'
         run: ./gradlew --no-daemon --no-build-cache :core:compileKotlin :app:compileDebugKotlin
       - uses: github/codeql-action/analyze@v4
+        with:
+          output: sarif
+      - name: Summarise findings
+        run: |
+          total=$(jq '[.runs[].results[]] | length' sarif/*.sarif)
+          list=$(jq -r '.runs[].results[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' sarif/*.sarif | head -n 40)
+          list=${list//'%'/'%25'}
+          echo "::notice title=CodeQL ${{ matrix.language }}::$total findings%0A${list//$'\n'/'%0A'}"
