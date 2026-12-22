@@ -2,9 +2,9 @@ package com.gazahub.app
 
 import android.Manifest
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -15,7 +15,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
@@ -83,19 +82,29 @@ class ScreensTest {
 
     // ---- helpers ------------------------------------------------------------
 
-    private fun see(text: String) {
-        try {
-            ui.waitUntil(20_000) {
-                ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    /** Waits for a node, scrolling lazy lists to it the way a user would. */
+    private fun await(matcher: SemanticsMatcher) {
+        val deadline = SystemClock.uptimeMillis() + 20_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            ui.waitForIdle()
+            if (ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            val lists = ui.onAllNodes(hasScrollToNodeAction())
+            repeat(lists.fetchSemanticsNodes().size) { i ->
+                // Fails when this list doesn't contain the node: try the next one.
+                runCatching { lists[i].performScrollToNode(matcher) }
             }
-        } catch (e: ComposeTimeoutException) {
-            val shown = ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
-                .fetchSemanticsNodes()
-                .flatMap { it.config[SemanticsProperties.Text] }
-                .joinToString(" | ") { it.text }
-            throw AssertionError("Never saw '$text'. On screen: $shown. Last requests: ${requests.takeLast(5)}", e)
+            SystemClock.sleep(200)
         }
+        val shown = ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes()
+            .flatMap { it.config[SemanticsProperties.Text] }
+            .joinToString(" | ") { it.text }
+        throw AssertionError(
+            "Never saw ${matcher.description}. On screen: $shown. Last requests: ${requests.takeLast(5)}",
+        )
     }
+
+    private fun see(text: String) = await(hasText(text, substring = true))
 
     /**
      * Invokes the control's click action instead of touching a screen position, so the
@@ -103,7 +112,7 @@ class ScreensTest {
      */
     private fun tap(matcher: SemanticsMatcher) {
         val target = matcher and isEnabled()
-        ui.waitUntil(20_000) { ui.onAllNodes(target).fetchSemanticsNodes().isNotEmpty() }
+        await(target)
         ui.onAllNodes(target).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         ui.waitForIdle()
     }
@@ -115,11 +124,6 @@ class ScreensTest {
         tap(hasText(text, substring = true) and hasClickAction() and hasAnyAncestor(isDialog()))
 
     private fun tab(label: String) = tap(hasText(label) and isSelectable())
-
-    private fun scrollTo(text: String) {
-        ui.waitForIdle()
-        ui.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text))
-    }
 
     private fun back() {
         ui.waitForIdle()
@@ -193,7 +197,6 @@ class ScreensTest {
             "تغيير كلمة المرور" to "كلمة المرور الحالية",
         )
         for ((entry, expected) in pages) {
-            scrollTo(entry)
             tap(entry)
             see(expected)
             back()
