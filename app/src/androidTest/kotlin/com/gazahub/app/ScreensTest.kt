@@ -3,6 +3,8 @@ package com.gazahub.app
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -81,8 +83,18 @@ class ScreensTest {
 
     // ---- helpers ------------------------------------------------------------
 
-    private fun see(text: String) = ui.waitUntil(20_000) {
-        ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun see(text: String) {
+        try {
+            ui.waitUntil(20_000) {
+                ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: ComposeTimeoutException) {
+            val shown = ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+                .fetchSemanticsNodes()
+                .flatMap { it.config[SemanticsProperties.Text] }
+                .joinToString(" | ") { it.text }
+            throw AssertionError("Never saw '$text'. On screen: $shown. Last requests: ${requests.takeLast(5)}", e)
+        }
     }
 
     /**
