@@ -34,6 +34,10 @@ sleep 15
 # A notification intent with hostile extras must not crash the exported activity.
 adb shell am start -n "$activity" --es type new_order --es order_id "../../x" --es notification_id "../read-all"
 sleep 5
+# Nor may another app steer the navigation library into an internal screen.
+adb shell am start -n "$activity" --eia android-support-nav:controller:deepLinkIds 1,2 \
+  -a android.intent.action.VIEW -d "android-app://androidx.navigation/finance"
+sleep 3
 
 crash=$(adb logcat -d -b crash)
 if [ -n "$crash" ] || ! adb shell pidof "$app" >/dev/null; then

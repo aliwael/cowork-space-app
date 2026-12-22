@@ -29,6 +29,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         val session = (application as GazaHubApp).session
         if (savedInstanceState == null) readPush(intent)
+        // The navigation library acts on deep-link extras found in the activity's intent,
+        // which any app could send to this exported activity. Hand it a clean one.
+        intent = Intent(this, MainActivity::class.java)
         setContent { Root(session) }
     }
 
