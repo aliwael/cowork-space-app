@@ -3,10 +3,12 @@ package com.gazahub.app
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -88,6 +90,10 @@ class ScreensTest {
 
     private fun tap(text: String) = tap(hasText(text, substring = true) and hasClickAction())
 
+    /** The same text can also be on the screen behind a dialog; a user can only reach the dialog. */
+    private fun tapInDialog(text: String) =
+        tap(hasText(text, substring = true) and hasClickAction() and hasAnyAncestor(isDialog()))
+
     private fun tab(label: String) = tap(hasText(label) and isSelectable())
 
     private fun scrollTo(text: String) {
@@ -125,14 +131,14 @@ class ScreensTest {
         see("إيقاف مؤقت")
         back()
         tap("جلسة جديدة")
-        tap("سامي")
+        tapInDialog("سامي")
         see("اختر المقعد")
         back()
 
         tab("الكاشير")
         tap("قهوة")
         tap("اختر العميل")
-        tap("سامي")
+        tapInDialog("سامي")
         tap("إتمام البيع")
         see("تأكيد البيع")
         tap("تأكيد البيع")
