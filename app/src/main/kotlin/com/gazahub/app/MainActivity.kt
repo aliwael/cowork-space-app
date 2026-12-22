@@ -31,7 +31,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readPush(intent)
         // The navigation library acts on deep-link extras found in the activity's intent,
         // which any app could send to this exported activity. Hand it a clean one.
-        intent = Intent(this, MainActivity::class.java)
+        // Data and extras are what it reads; action and categories stay as launched.
+        intent = Intent(intent.action).setComponent(componentName).also { clean ->
+            intent.categories?.forEach { clean.addCategory(it) }
+        }
         setContent { Root(session) }
     }
 
