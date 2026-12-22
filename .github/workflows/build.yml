@@ -23,7 +23,7 @@ jobs:
       ORG_GRADLE_PROJECT_apiBaseUrl: ${{ inputs.api_base_url || vars.API_BASE_URL }}
       ORG_GRADLE_PROJECT_stripeTestLink: ${{ vars.STRIPE_TEST_PAYMENT_LINK }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-java@v4
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-java@v4
