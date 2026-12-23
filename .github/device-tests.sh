@@ -13,7 +13,8 @@ annotate() { # level title text
 adb logcat -c
 if ! ./gradlew :app:connectedDebugAndroidTest 2>&1 | tee test.log; then
   results=app/build/outputs/androidTest-results
-  annotate error "UI tests failed" "$( { grep -rhA12 '<failure' "$results" || grep -E '^e: |^> |FAILED|wrong' test.log; } | head -n 50)"
+  annotate error "UI tests failed" "$( { grep -rhA12 '<failure' "$results" ||
+    { grep -E '^e: |Test run failed|Tests on .* failed|INSTALL_|Exception' test.log; grep -A14 'What went wrong' test.log; tail -n 15 test.log; }; } | head -n 50)"
   annotate error "Crash log" "$(adb logcat -d -b crash | head -n 40)"
   exit 1
 fi
