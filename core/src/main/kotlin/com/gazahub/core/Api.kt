@@ -97,6 +97,10 @@ open class ApiClient(
     ): JsonObject = withContext(Dispatchers.IO) {
         val base = "${credentials.baseUrl()}$API_PREFIX$path".toHttpUrlOrNull()
             ?: throw ApiException("عنوان الخادم غير صحيح")
+        // "https://trusted.example@evil.example" really goes to evil.example.
+        if (base.username.isNotEmpty() || base.password.isNotEmpty()) {
+            throw ApiException("عنوان الخادم غير صحيح")
+        }
         val url = base.newBuilder().apply {
             query.forEach { (k, v) ->
                 if (v != null && "$v".isNotEmpty()) addQueryParameter(k, "$v")
@@ -143,6 +147,13 @@ open class ApiClient(
             // Never carry a request from https down to http, and never replay a write.
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
+            // A redirect to another host would resend request bodies (the password) there.
+            .addNetworkInterceptor { chain ->
+                if (chain.request().url.host != chain.call().request().url.host) {
+                    throw IOException("Redirect to another host refused")
+                }
+                chain.proceed(chain.request())
+            }
             .build()
     }
 }

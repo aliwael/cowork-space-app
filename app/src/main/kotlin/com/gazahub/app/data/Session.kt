@@ -139,6 +139,7 @@ class Session(
         cachedToken = null
         store[TOKEN] = null
         store[NOTIFICATIONS] = null
+        push.forget()
         _notifications.value = emptyList()
         pendingPush.value = null
         _auth.value = AuthState.SignedOut

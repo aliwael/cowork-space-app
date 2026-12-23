@@ -1,5 +1,6 @@
 package com.gazahub.app.push
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -32,7 +33,11 @@ class Push(private val context: Context, private val scope: CoroutineScope) {
             HIGH_CHANNEL_ID,
             context.getString(R.string.channel_name),
             NotificationManager.IMPORTANCE_HIGH,
-        ).apply { description = context.getString(R.string.channel_description) }
+        ).apply {
+            description = context.getString(R.string.channel_description)
+            // Names and order details are not for the lock screen.
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -56,6 +61,16 @@ class Push(private val context: Context, private val scope: CoroutineScope) {
         token?.let { runCatching { api.delete("/auth/device-token", jsonOf("token" to it)) } }
         runCatching { FirebaseMessaging.getInstance().deleteToken() }
         token = null
+    }
+
+    /**
+     * The account is gone from this device (logout, expired session, other server): drop
+     * the FCM token so the server can't reach it, and clear what is already in the tray.
+     */
+    fun forget() {
+        token = null
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        if (available) FirebaseMessaging.getInstance().deleteToken()
     }
 
     private companion object {

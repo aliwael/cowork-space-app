@@ -55,6 +55,25 @@ class ApiClientTest {
         assertEquals(1, unauthorized)
     }
 
+    @Test fun refusesRedirectToAnotherHost() {
+        val elsewhere = server.url("/x").newBuilder()
+            .host(if (server.hostName == "127.0.0.1") "localhost" else "127.0.0.1").build()
+        server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", elsewhere))
+        server.enqueue(MockResponse().setBody("{}"))
+        assertThrows(ApiException::class.java) {
+            runBlocking { api.post("/auth/login", jsonOf("password" to "p")) }
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test fun refusesCredentialsInTheServerAddress() {
+        val client = ApiClient(object : Credentials {
+            override fun baseUrl() = "https://trusted.example@evil.example"
+            override fun token(): String? = null
+        })
+        assertThrows(ApiException::class.java) { runBlocking { client.get("/hubs") } }
+    }
+
     @Test fun nonJsonErrorKeepsStatusCode() {
         server.enqueue(MockResponse().setResponseCode(500).setBody("<html>"))
         val e = assertThrows(ApiException::class.java) { runBlocking { api.get("/x") } }

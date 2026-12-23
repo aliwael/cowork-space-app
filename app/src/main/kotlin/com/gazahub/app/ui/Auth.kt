@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.gazahub.app.BuildConfig
 import com.gazahub.core.ApiException
 import com.gazahub.core.HubChoice
 import com.gazahub.core.HubList
@@ -68,7 +69,8 @@ fun HubLogo(url: String?, size: Dp, light: Boolean = true) {
         contentAlignment = Alignment.Center,
     ) {
         val icon = rememberVectorPainter(Icons.Outlined.Hub)
-        if (url == null) {
+        // The address comes from the server: never let it name a local file or plain http.
+        if (url == null || !url.startsWith("https://")) {
             Icon(Icons.Outlined.Hub, null, Modifier.size(size * .52f), tint = tint)
         } else {
             AsyncImage(url, null, Modifier.fillMaxSize(), placeholder = icon, error = icon)
@@ -202,6 +204,9 @@ fun LoginScreen() {
             color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
         )
         Text("سجّل دخولك للمتابعة", color = Color.White.copy(alpha = .8f), fontWeight = FontWeight.SemiBold)
+        if (session.baseUrl() != BuildConfig.API_BASE_URL) {
+            Text("الخادم: ${session.baseUrl()}", color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(28.dp))
         AppCard {
             Field(
@@ -212,7 +217,7 @@ fun LoginScreen() {
             Spacer(Modifier.height(10.dp))
             Field(
                 password, { password = it }, "كلمة المرور",
-                secret = hidden, ltr = true,
+                secret = hidden, password = true, ltr = true,
                 error = if (submitted && password.isEmpty()) "هذا الحقل مطلوب" else null,
                 trailing = {
                     IconButton(onClick = { hidden = !hidden }) {

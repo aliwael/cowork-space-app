@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -31,16 +32,22 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readPush(intent)
         // The navigation library acts on deep-link extras found in the activity's intent,
         // which any app could send to this exported activity. Hand it a clean one.
-        // Data and extras are what it reads; action and categories stay as launched.
-        intent = Intent(intent.action).setComponent(componentName).also { clean ->
-            intent.categories?.forEach { clean.addCategory(it) }
-        }
+        intent = sanitized(intent)
+        // Balances and customer names stay out of the recent-apps thumbnail.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        // Ignore taps while another app's window covers ours (tapjacking).
+        window.decorView.filterTouchesWhenObscured = true
         setContent { Root(session) }
     }
 
     override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
         readPush(intent)
+        super.onNewIntent(sanitized(intent))
+    }
+
+    /** Keeps action and categories; drops the data and extras any app could have set. */
+    private fun sanitized(source: Intent) = Intent(source.action).setComponent(componentName).also { clean ->
+        source.categories?.forEach { clean.addCategory(it) }
     }
 
     /**

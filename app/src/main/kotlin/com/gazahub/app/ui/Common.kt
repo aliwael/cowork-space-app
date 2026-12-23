@@ -426,6 +426,8 @@ fun Field(
     keyboard: KeyboardType = KeyboardType.Text,
     ltr: Boolean = false,
     secret: Boolean = false,
+    /** A password field, whether or not it is currently shown: the keyboard must not learn it. */
+    password: Boolean = secret,
     lines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -441,8 +443,8 @@ fun Field(
         supportingText = error?.let { { Text(it) } },
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (secret) KeyboardType.Password else keyboard,
-            autoCorrectEnabled = !secret && !ltr,
+            keyboardType = if (password) KeyboardType.Password else keyboard,
+            autoCorrectEnabled = !password && !ltr,
         ),
         textStyle = if (ltr) TextStyle(textDirection = TextDirection.Ltr, fontSize = 16.sp) else MaterialTheme.typography.bodyLarge,
         shape = RoundedCornerShape(14.dp),

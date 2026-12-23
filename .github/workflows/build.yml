@@ -32,6 +32,14 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Verify the Gradle wrapper
+        run: |
+          version=$(sed -n 's/.*gradle-\(.*\)-bin.zip/\1/p' gradle/wrapper/gradle-wrapper.properties)
+          expected=$(curl -sSfL "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")
+          echo "$expected  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          dist=$(curl -sSfL "https://services.gradle.org/distributions/gradle-$version-bin.zip.sha256")
+          echo "::notice title=Gradle distribution checksum::$dist"
+
       - name: Restore optional secrets
         env:
           GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -66,6 +74,9 @@ jobs:
           ./gradlew :app:processDebugGoogleServices 2>&1 | tee build.log
           test "${PIPESTATUS[0]}" -eq 0
           rm app/google-services.json
+
+      - name: Check the release manifest
+        run: python3 .github/manifest_check.py
 
       - name: Report lint findings
         if: always()
