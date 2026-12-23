@@ -59,6 +59,11 @@ class ScreensTest {
                 requests.add("${request.method} $path")
                 val body = request.body.readUtf8()
                 val admin = request.getHeader("Authorization") != "Bearer sub"
+                // An account with two-factor: the password alone is not enough.
+                if (path == "/auth/login" && "\"login\":\"two\"" in body && "\"code\":\"123456\"" !in body) {
+                    return MockResponse().setResponseCode(422).setHeader("Content-Type", "application/json")
+                        .setBody("""{"message":"x","errors":{"code":["أدخل الرمز"]}}""")
+                }
                 return MockResponse().setHeader("Content-Type", "application/json")
                     .setBody(respond(path, body, admin))
             }
@@ -250,6 +255,15 @@ class ScreensTest {
         tap("تعديل البيانات")
         see("حفظ")
         back()
+    }
+
+    @Test fun twoFactorAccountIsAskedForACode() {
+        signIn("two")
+        see("رمز التحقق")
+        ui.onNode(hasSetTextAction() and hasText("رمز التحقق")).performTextReplacement("123456")
+        Espresso.closeSoftKeyboard()
+        tap("تسجيل الدخول")
+        see("إيرادات اليوم")
     }
 
     // ---- fake data -------------------------------------------------------------

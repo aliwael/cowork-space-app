@@ -110,11 +110,13 @@ class Session(
         }
     }
 
-    suspend fun login(login: String, password: String) {
+    /** [code] is the authenticator code, for accounts with two-factor turned on. */
+    suspend fun login(login: String, password: String, code: String = "") {
         val chosen = _hub.value
         val body = jsonOf("login" to login.trim(), "password" to password, "device_name" to "gazahub-app")
         val hubField = if (chosen != null && !chosen.isSingle) jsonOf("hub" to chosen.slug) else jsonOf()
-        val r = api.post("/auth/login", JsonObject(body + hubField))
+        val codeField = if (code.isBlank()) jsonOf() else jsonOf("code" to code.trim())
+        val r = api.post("/auth/login", JsonObject(body + hubField + codeField))
         val token = r.raw("token")?.takeIf { it.isNotBlank() }
             ?: throw ApiException("استجابة غير صالحة من الخادم")
         cachedToken = token
@@ -127,6 +129,9 @@ class Session(
         push.register(api)
         refreshNotifications()
     }
+
+    /** A password change makes the server drop every push token, this device's included. */
+    fun reRegisterPush() = push.register(api)
 
     fun logout() {
         scope.launch {

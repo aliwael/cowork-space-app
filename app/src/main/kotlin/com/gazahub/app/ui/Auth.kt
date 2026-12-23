@@ -190,6 +190,9 @@ fun LoginScreen() {
     var password by remember { mutableStateOf("") }
     var hidden by remember { mutableStateOf(true) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    // Shown once the server says this account uses two-factor.
+    var needsCode by rememberSaveable { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
 
     Column(
         Modifier.fillMaxSize().background(AppColors.Gradient).systemBarsPadding().imePadding()
@@ -225,10 +228,23 @@ fun LoginScreen() {
                     }
                 },
             )
+            if (needsCode) {
+                Spacer(Modifier.height(10.dp))
+                Field(code, { code = it }, "رمز التحقق", ltr = true)
+            }
             Spacer(Modifier.height(16.dp))
             PrimaryButton("تسجيل الدخول", busy = action.busy, onClick = {
                 submitted = true
-                if (login.isNotBlank() && password.isNotEmpty()) action { session.login(login, password) }
+                if (login.isNotBlank() && password.isNotEmpty()) {
+                    action {
+                        try {
+                            session.login(login, password, code)
+                        } catch (e: ApiException) {
+                            if ("code" in e.fieldErrors) needsCode = true
+                            throw e
+                        }
+                    }
+                }
             })
         }
         Spacer(Modifier.height(16.dp))
@@ -277,6 +293,7 @@ fun ChangePasswordScreen() {
                                 "password_confirmation" to confirmation,
                             ),
                         )
+                        session.reRegisterPush()
                         session.message("تم تغيير كلمة المرور")
                         nav.popBackStack()
                     }
