@@ -1,81 +1,90 @@
-# GazaHub — تطبيق أندرويد (Kotlin + Jetpack Compose)
+# GazaHub — Android app (Kotlin + Jetpack Compose)
 
-نسخة أندرويد أصلية من تطبيق GazaHub لإدارة مساحات العمل المشتركة. تطبيق واحد بدورين:
-**مدير الهب** و**المشترك**، ويتصل بنفس واجهة `‎/api/v1`.
+A native Android version of GazaHub, an app for running co-working spaces. One app serves two roles,
+**hub manager** and **subscriber**, and talks to the same `/api/v1` API.
 
-## المزايا
+## Features
 
-- **المدير:** لوحة تحكم، جلسات (بدء / إيقاف / استئناف / إنهاء وتحصيل)، كاشير وإيصال، مشتركون ودفعات
-  واشتراكات، فواتير، تحصيل، طلبات المنتجات، مقاعد وباقات ومنتجات، تذاكر وطلبات خدمة.
-- **المشترك:** الرئيسية، الفواتير، الاستهلاك، طلب منتجات، تذاكر وطلبات خدمة، الملف الشخصي،
-  دفع إلكتروني **تجريبي**.
-- إشعارات Firebase (اختيارية)، واجهة عربية RTL بخط Cairo.
+- **Manager:** dashboard, sessions (start / pause / resume / end and collect), point of sale with receipts,
+  subscribers with payments and subscriptions, invoices, collections, product orders, seats, plans and
+  products, support tickets and service requests.
+- **Subscriber:** home, invoices, usage, product ordering, support tickets and service requests, profile,
+  and a **test-mode** online payment.
+- Sign-in asks for an authenticator code on accounts that use two-factor authentication.
+- Optional Firebase push notifications. The interface is Arabic (right to left) in the Cairo font.
 
-## البناء
+## Building
 
-يحتاج JDK 17 و Android SDK 37.
+Requires JDK 17 and Android SDK 37.
 
 ```bash
 ./gradlew :core:test :app:assembleDebug
 ```
 
-خيارات البناء:
+Build options:
 
-| الخيار | الوظيفة |
+| Option | Purpose |
 |---|---|
-| `-PapiBaseUrl=https://…` | عنوان الخادم الافتراضي (https فقط) |
-| `-PstripeTestLink=https://buy.stripe.com/test_…` | رابط الدفع التجريبي |
+| `-PapiBaseUrl=https://…` | Default server address (https only) |
+| `-PstripeTestLink=https://buy.stripe.com/test_…` | Test payment link |
 
-أو من GitHub: **Actions → Build** ثم نزّل `gazahub-apk`.
+Or build on GitHub: **Actions → Build**, then download the `gazahub-apk` artifact.
 
-## بوابة الدفع التجريبية (Stripe)
+The `debug` APK is for trying the app only. Do not hand it to real users.
 
-التطبيق يفتح صفحة الدفع المستضافة عند Stripe. لا يوجد أي مفتاح Stripe داخل التطبيق، وبيانات
-البطاقة لا تمر عليه، والبناء يرفض أي رابط غير تجريبي.
+## Test payment gateway (Stripe)
 
-1. أنشئ حساباً مجانياً في Stripe وابقَ على **Test mode**.
-2. أنشئ **Payment Link** واختر «Customers choose what to pay» بعملة ILS.
-3. ضع الرابط في GitHub: **Settings → Secrets and variables → Actions → Variables** باسم
-   `STRIPE_TEST_PAYMENT_LINK` ثم أعد البناء.
-4. جرّب بالبطاقة `4242 4242 4242 4242`، أي تاريخ مستقبلي وأي CVC.
+The app opens Stripe's hosted payment page. No Stripe key is stored in the app, card details never pass
+through it, and the build rejects any link that is not a test link.
 
-> الدفع التجريبي **لا يغيّر رصيد المشترك**. للدفع الحقيقي يلزم أن ينشئ الخادم جلسة الدفع
-> بالمبلغ الصحيح وأن يؤكدها عبر Stripe webhook؛ لا يُعتمد أبداً على التطبيق لتأكيد الدفع.
+1. Create a free Stripe account and stay in **Test mode**.
+2. Create a **Payment Link** with "Customers choose what to pay", in ILS.
+3. In GitHub, go to **Settings → Secrets and variables → Actions → Variables**, add the link as
+   `STRIPE_TEST_PAYMENT_LINK`, and rebuild.
+4. Try it with card `4242 4242 4242 4242`, any future date and any CVC.
 
-## أسرار GitHub (كلها اختيارية)
+> A test payment **does not change the subscriber's balance**. Real payments need the server to create the
+> payment session with the correct amount and to confirm it through a Stripe webhook. Never rely on the app
+> to confirm a payment.
 
-| السر | الوظيفة |
+## GitHub secrets (all optional)
+
+| Secret | Purpose |
 |---|---|
-| `GOOGLE_SERVICES_JSON_BASE64` | `base64 -w0 google-services.json` لتفعيل الإشعارات |
-| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | توقيع نسخة الإصدار |
+| `GOOGLE_SERVICES_JSON_BASE64` | `base64 -w0 google-services.json`, enables notifications |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Release signing |
 
-بدون مفتاح التوقيع تخرج نسخة الإصدار غير موقّعة (جرّب نسخة debug). لا ترفع أي مفتاح إلى المستودع.
+Without a signing key the release APK is left unsigned. Never commit a key to the repository.
 
-معرّف التطبيق هو نفسه في نسخة Flutter (`com.gazahub.gazahub_app`). التحديث فوقها يحتاج نفس مفتاح
-التوقيع، والمستخدم سيسجّل الدخول من جديد.
+The application id is the same as the Flutter app's (`com.gazahub.gazahub_app`). Updating over it needs the
+same signing key, and users will have to sign in again.
 
-## الأمان
+## Security
 
-- توكن الدخول وكاش الإشعارات مشفّران بـ AES-GCM بمفتاح داخل Android Keystore.
-- HTTPS فقط، ولا يُتبع تحويل من https إلى http.
-- يُحذف التوكن عند تغيير عنوان الخادم أو عند رفضه (401).
-- لا نسخ احتياطي لبيانات التطبيق.
-- حالة الشاشات تُمسح عند تسجيل الخروج.
-- بيانات الإشعار القادمة من Intent تُعامل كمدخلات غير موثوقة.
-- العمليات المالية لا تُرسل مرتين بالضغط المزدوج.
+In the app:
 
-**يجب التحقق منه في الخادم** (التطبيق وحده لا يستطيع ضمانه):
+- The login token and the cached notifications are encrypted with AES-GCM, using a key held in the Android
+  Keystore. App data is not backed up.
+- HTTPS only. Redirects to another host, and from https to http, are not followed.
+- Signing out for any reason removes the token and the push registration.
+- Data carried by a notification intent is treated as untrusted input.
+- Payments and sales are not sent twice on a double tap.
 
-- صلاحيات كل مسار `‎/admin/*`، وأن المشترك لا يرى إلا بياناته.
-- أن الكاشير يحسب الأسعار من قاعدة البيانات ولا يثق بحقل `price` المرسل.
-- عدم إرسال الملاحظات الداخلية للتذاكر إلى المشترك.
-- تحديد عدد محاولات تسجيل الدخول.
+The app cannot guarantee the following; the **server** must:
 
-## البنية
+- Authorize every admin route, and show subscribers only their own data.
+- Validate prices and amounts.
+- Never send internal ticket notes to subscribers.
+- Rate-limit sign-in and order creation.
+
+CI runs unit tests, lint, a UI test over every screen on an emulator, a launch test of the release build,
+CodeQL, and a check of shipped libraries against [OSV](https://osv.dev).
+
+## Layout
 
 ```
-core/   Kotlin صافي: عميل الـ API والتنسيق والنماذج (مع اختبارات)
-app/    أندرويد: data / push / ui
+core/   Plain Kotlin: API client, formatting and models (with tests)
+app/    Android: data / push / ui
 ```
 
-خط Cairo مرخّص بـ SIL OFL (`licenses/Cairo-OFL.txt`).
+The Cairo font is licensed under the SIL Open Font License (`licenses/Cairo-OFL.txt`).
