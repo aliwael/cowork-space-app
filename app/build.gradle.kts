@@ -27,7 +27,10 @@ require(stripeTestLink.isEmpty() || Regex("https://buy\\.stripe\\.com/test_[A-Za
 
 android {
     namespace = "com.gazahub.app"
-    compileSdk = 37
+    // The current Compose and Coil releases need Android 37.1 or later to compile against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Same id as the Flutter app so it can replace it and reuse its Firebase setup.
