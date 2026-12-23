@@ -18,7 +18,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -141,8 +141,10 @@ class ScreensTest {
     private fun signIn(login: String) {
         activity = ActivityScenario.launch(MainActivity::class.java)
         see("سجّل دخولك")
-        ui.onNode(hasSetTextAction() and hasText("البريد الإلكتروني أو رقم الهاتف")).performTextInput(login)
-        ui.onNode(hasSetTextAction() and hasText("كلمة المرور")).performTextInput("secret123")
+        ui.onNode(hasSetTextAction() and hasText("البريد الإلكتروني أو رقم الهاتف")).performTextReplacement(login)
+        ui.waitForIdle()
+        ui.onNode(hasSetTextAction() and hasText("كلمة المرور")).performTextReplacement("secret123")
+        ui.waitForIdle()
         Espresso.closeSoftKeyboard()
         tap("تسجيل الدخول")
     }

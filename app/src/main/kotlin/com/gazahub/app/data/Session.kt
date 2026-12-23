@@ -15,6 +15,8 @@ import com.gazahub.core.normalizeBaseUrl
 import com.gazahub.core.obj
 import com.gazahub.core.raw
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -55,6 +57,8 @@ class Session(
     override fun token() = cachedToken
 
     val api = ApiClient(this)
+
+    private var brandingJob: Job? = null
 
     private val _auth = MutableStateFlow<AuthState>(AuthState.Restoring)
     val auth = _auth.asStateFlow()
@@ -165,10 +169,14 @@ class Session(
 
     /** Never fails: an unreachable server leaves the built-in name and icon. */
     private fun loadBranding() {
-        scope.launch {
-            _branding.value = runCatching {
+        // A late reply from the previous server or hub must not overwrite the new one.
+        brandingJob?.cancel()
+        brandingJob = scope.launch {
+            val loaded = runCatching {
                 Branding.from(api.get("/branding", mapOf("hub" to _hub.value?.slug)).obj("branding"))
             }.getOrDefault(Branding.Fallback)
+            ensureActive()
+            _branding.value = loaded
         }
     }
 

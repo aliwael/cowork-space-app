@@ -14,7 +14,8 @@ annotate() { # level title text
 run_tests() {
   for attempt in 1 2 3 4; do
     adb logcat -c
-    ./gradlew :app:connectedDebugAndroidTest 2>&1 | tee test.log && return 0
+    # The tests use their own fake server; the default address must reach nobody.
+    ./gradlew :app:connectedDebugAndroidTest -PapiBaseUrl=https://example.invalid 2>&1 | tee test.log && return 0
     grep -q 'status code 429' test.log || return 1
     sleep $((attempt * 60))
   done
