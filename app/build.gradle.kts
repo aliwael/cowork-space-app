@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
 }
 
@@ -28,7 +27,7 @@ require(stripeTestLink.isEmpty() || Regex("https://buy\\.stripe\\.com/test_[A-Za
 
 android {
     namespace = "com.gazahub.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         // Same id as the Flutter app so it can replace it and reuse its Firebase setup.

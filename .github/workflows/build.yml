@@ -54,6 +54,19 @@ jobs:
           set -o pipefail
           ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --stacktrace 2>&1 | tee build.log
 
+      # The Firebase plugin only runs when google-services.json exists; prove it still works.
+      - name: Check the Firebase Gradle plugin
+        run: |
+          [ -f app/google-services.json ] && exit 0
+          cat > app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"1","project_id":"ci","storage_bucket":"ci"},
+           "client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.gazahub.gazahub_app"}},
+                      "api_key":[{"current_key":"ci-placeholder"}]}],"configuration_version":"1"}
+          JSON
+          ./gradlew :app:processDebugGoogleServices 2>&1 | tee build.log
+          test "${PIPESTATUS[0]}" -eq 0
+          rm app/google-services.json
+
       - name: Report lint findings
         if: always()
         run: |

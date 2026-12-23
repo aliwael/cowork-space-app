@@ -13,7 +13,7 @@
 
 ## البناء
 
-يحتاج JDK 17 و Android SDK 36.
+يحتاج JDK 17 و Android SDK 37.
 
 ```bash
 ./gradlew :core:test :app:assembleDebug
