@@ -10,8 +10,18 @@ annotate() { # level title text
   echo "::$1 title=$2::${msg//$'\n'/'%0A'}"
 }
 
-adb logcat -c
-if ! ./gradlew :app:connectedDebugAndroidTest 2>&1 | tee test.log; then
+# Retries only when the artifact repository rate-limits the runner, never on a test failure.
+run_tests() {
+  for attempt in 1 2 3 4; do
+    adb logcat -c
+    ./gradlew :app:connectedDebugAndroidTest 2>&1 | tee test.log && return 0
+    grep -q 'status code 429' test.log || return 1
+    sleep $((attempt * 60))
+  done
+  return 1
+}
+
+if ! run_tests; then
   results=app/build/outputs/androidTest-results
   annotate error "UI tests failed" "$( { grep -rhA12 '<failure' "$results" ||
     { grep -E '^e: |Test run failed|Tests on .* failed|INSTALL_|Exception' test.log; grep -A14 'What went wrong' test.log; tail -n 15 test.log; }; } | head -n 50)"
