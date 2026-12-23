@@ -32,17 +32,6 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: TEMP list latest library versions
-        run: |
-          out=""
-          for a in androidx/activity/activity-compose androidx/lifecycle/lifecycle-runtime-compose \
-                   androidx/test/runner androidx/test/ext/junit androidx/test/espresso/espresso-core; do
-            v=$(curl -sSfL "https://dl.google.com/dl/android/maven2/$a/maven-metadata.xml" |
-              grep -oE '<version>[0-9]+\.[0-9]+\.[0-9]+<' | tr -d '<' | cut -d'>' -f2 | sort -V | tail -n 1)
-            out="$out$a=$v%0A"
-          done
-          echo "::notice title=Latest versions::$out"
-
       - name: Restore optional secrets
         env:
           GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
